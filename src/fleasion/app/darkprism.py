@@ -35,7 +35,6 @@ from PySide6.QtWidgets import (
 
 from fleasion.appearance import ACCENT_KEYS, COLOR_MODES, STYLES
 from fleasion.cache.cache_manager import CacheManager
-from fleasion.cache.asset_types import AssetType as CacheAssetType
 from fleasion.config import ConfigFolderWatcher
 from fleasion.config.app_config import AppConfig
 from fleasion.gui.cache_viewer.tab import CacheViewerTab
@@ -427,7 +426,6 @@ class DarkPrismWindow(QMainWindow):
         app.aboutToQuit.connect(cache_manager.save_index)
 
     def _build_tray_menu(self):
-        menu = self.menuBar().addMenu("Tray") if False else None
         from PySide6.QtWidgets import QMenu
 
         menu = QMenu(self)
