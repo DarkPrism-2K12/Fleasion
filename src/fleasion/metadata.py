@@ -65,7 +65,7 @@ class AppMetadata:
 def _project_url(label: str) -> str:
     """Read a labeled project URL from bundled distribution metadata."""
     try:
-        values = distribution_metadata('darkprism').get_all('Project-URL') or []
+        values = distribution_metadata('fleasion').get_all('Project-URL') or []
     except PackageNotFoundError:
         return ''
 
