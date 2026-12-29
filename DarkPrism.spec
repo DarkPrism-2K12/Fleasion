@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import importlib.util
 import os
-import shutil
-import subprocess
 import sys
 from importlib.metadata import PackageNotFoundError, version as distribution_version
 from pathlib import Path
@@ -65,18 +63,6 @@ _LAZY_RUNTIME_HIDDEN_IMPORTS = [
     'soundfile',
 ]
 
-_WINDOWS_HIDDEN_IMPORTS = [
-    'pythoncom',
-    'pywintypes',
-    'win32api',
-    'win32clipboard',
-    'win32com.client',
-    'win32con',
-    'win32crypt',
-    'win32file',
-    'win32security',
-    'winreg',
-]
 
 _BASE_EXCLUDES = [
     'PyQt5',
@@ -221,28 +207,39 @@ def _collect_optional_package(package: str) -> None:
 
 
 def _runtime_fleasion_modules() -> list[str]:
+    """Collect reusable desktop modules, not legacy client-interception modules."""
     modules: list[str] = []
     source_root = Path('src/fleasion')
     excluded_files = {
         source_root / 'linux_proxy_helper_daemon.py',
         source_root / 'macos_proxy_helper_daemon.py',
-        source_root / 'linux_proxy_helper_daemon.py',
+        source_root / 'app' / 'core.py',
+        source_root / 'app' / 'roblox_launch.py',
+        source_root / 'app' / 'roblox_monitor.py',
+        source_root / 'app' / 'tray.py',
+        source_root / 'app' / 'dialogs' / 'auth.py',
+        source_root / 'utils' / 'roblox' / 'auth.py',
+        source_root / 'utils' / 'roblox' / 'web.py',
+        source_root / 'gui' / 'modifications_tab.py',
+        source_root / 'gui' / 'proxy_tab.py',
+        source_root / 'gui' / 'proxy_tab_ui.py',
+        source_root / 'gui' / 'rando_stuff_tab.py',
+        source_root / 'gui' / 'subplace_joiner_tab.py',
+        source_root / 'gui' / 'settings_tab.py',
     }
+    excluded_directories = (
+        source_root / 'scripts',
+        source_root / 'proxy',
+        source_root / 'modifications',
+    )
     for path in source_root.rglob('*.py'):
-        # Offline analysis modules are not reachable from the application.
-        # They have optional disassembler dependencies not shipped in releases.
-        if (
-            path in excluded_files
-            or source_root / 'scripts' in path.parents
-            or source_root / 'modifications' / 'hyperion' in path.parents
-        ):
+        if path in excluded_files or any(directory in path.parents for directory in excluded_directories):
             continue
         parts = list(path.relative_to('src').with_suffix('').parts)
         if parts[-1] == '__init__':
             parts.pop()
         modules.append('.'.join(parts))
     return sorted(set(modules))
-
 
 def _entry_name_matches(entry: TocEntry, names: set[str]) -> bool:
     return any(Path(str(part)).name in names for part in entry[:2])
@@ -360,7 +357,8 @@ for audio_runtime_package in ('_sounddevice_data', '_soundfile_data'):
 datas.extend(collect_data_files('certifi', includes=['cacert.pem']))
 hiddenimports.extend(_COMPILED_HIDDEN_IMPORTS)
 
-# DarkPrism does not bundle client launchers, proxy helpers, or credential integrations.
+# The standalone DarkPrism shell does not use client launchers, network proxies,
+# privileged helpers, browser authentication, or third-party file modification.
 
 a = Analysis(
     ['src/fleasion/__main__.py'],
