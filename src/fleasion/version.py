@@ -16,7 +16,7 @@ from packaging.version import InvalidVersion, Version
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-_DISTRIBUTION_NAME = 'darkprism'
+_DISTRIBUTION_NAME = 'fleasion'
 _UNKNOWN_VERSION = '0.0.0'
 _GITHUB_SHA_PATTERN = re.compile(r'[0-9a-fA-F]{7,64}')
 
