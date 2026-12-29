@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QMessageBox,
+    QMenu,
     QPushButton,
     QStyle,
     QSystemTrayIcon,
@@ -426,8 +427,6 @@ class DarkPrismWindow(QMainWindow):
         app.aboutToQuit.connect(cache_manager.save_index)
 
     def _build_tray_menu(self):
-        from PySide6.QtWidgets import QMenu
-
         menu = QMenu(self)
         open_action = QAction("Open DarkPrism", self)
         open_action.triggered.connect(self.show_dashboard)
