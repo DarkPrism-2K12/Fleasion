@@ -26,7 +26,7 @@ MACOS_PROXY_BACKEND_PORT = 0
 MACOS_PROXY_HELPER_CONTROL_PORT = 0
 STRIPPABLE_ASSET_TYPES = set()
 
-ICON_FILENAME = 'darkprismlogo.icns' if sys.platform == 'darwin' else 'darkprismlogo.ico'
+ICON_FILENAME = 'darkprism.svg'
 
 _LOCAL_APPDATA_OVERRIDE_ARG = '--darkprism-user-localappdata='
 _USER_HOME_ENV = 'DARKPRISM_USER_HOME'
@@ -111,11 +111,7 @@ MOD_CACHE_DIR = CONFIG_DIR / 'ModCache'
 def get_icon_path() -> Path | None:
     """Get the path to the DarkPrism application icon file."""
     base = Path(getattr(sys, '_MEIPASS', Path(__file__).parent.parent))
-    candidates = (
-        ('darkprismlogo.icns', 'darkprismlogo.ico')
-        if sys.platform == 'darwin'
-        else ('darkprismlogo.ico', 'darkprismlogo.icns')
-    )
+    candidates = ('darkprism.svg', 'fleasionlogoHR.icns', 'fleasionlogoHR.ico')
     for filename in candidates:
         path = base / filename
         if path.exists():
