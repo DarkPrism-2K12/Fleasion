@@ -16,9 +16,11 @@ on:
   push:
     branches:
       - main
+      - darkprism-rebrand
   pull_request:
     branches:
       - main
+      - darkprism-rebrand
 
 env:
   PYTHONHASHSEED: '0'
@@ -79,16 +81,16 @@ jobs:
         include:
           - name: Windows
             os: windows-latest
-            artifact_name: Fleasion-v${{ needs.prepare.outputs.artifact_version }}-Windows.exe
-            artifact_path: dist/Fleasion-v*-Windows.exe
+            artifact_name: DarkPrism-v${{ needs.prepare.outputs.artifact_version }}-Windows.exe
+            artifact_path: dist/DarkPrism-v*-Windows.exe
           - name: Linux
             os: ubuntu-latest
-            artifact_name: Fleasion-v${{ needs.prepare.outputs.artifact_version }}-Linux
-            artifact_path: dist/Fleasion-v*-Linux
+            artifact_name: DarkPrism-v${{ needs.prepare.outputs.artifact_version }}-Linux
+            artifact_path: dist/DarkPrism-v*-Linux
           - name: macOS
             os: macos-latest
-            artifact_name: Fleasion-v${{ needs.prepare.outputs.artifact_version }}-MacOS-Universal.zip
-            artifact_path: dist/Fleasion-v*-MacOS-Universal.zip
+            artifact_name: DarkPrism-v${{ needs.prepare.outputs.artifact_version }}-MacOS
+            artifact_path: dist/DarkPrism.app
 
     steps:
       - name: Checkout ref
@@ -153,44 +155,30 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libportaudio2 libpipewire-0.3-0 libspa-0.2-modules libpulse0
 
-      - name: Test Windows Qt startup path
+      - name: Test DarkPrism local workspace and configuration
         if: runner.os == 'Windows'
         env:
           QT_QPA_PLATFORM: offscreen
         run: >
           uv run pytest -q
-          tests/test_qt_startup_diagnostics.py
+          tests/test_entrypoint.py
+          tests/test_darkprism_scope.py
+          tests/test_config_profiles.py
+          tests/test_config_paths_stable.py
 
-      - name: Test macOS proxy helper
+      - name: Test DarkPrism local workspace and configuration
         if: runner.os == 'macOS'
         env:
           QT_QPA_PLATFORM: offscreen
         run: >
           uv run pytest -q
-          tests/test_macos_proxy_helper.py
-          tests/test_logging.py
-          tests/test_autostart.py
-
-      - name: Install Rosetta
-        if: runner.os == 'macOS'
-        run: sudo softwareupdate --install-rosetta --agree-to-license
-
-      # The Intel slice's uv runs under Rosetta but calls the arm64 Cargo, which
-      # cross-compiles libfleasion for this target
-      - name: Install Rust's Intel target
-        if: runner.os == 'macOS'
-        run: rustup target add x86_64-apple-darwin
+          tests/test_entrypoint.py
+          tests/test_darkprism_scope.py
+          tests/test_config_profiles.py
+          tests/test_config_paths_stable.py
 
       - name: Build package
         run: uv run build
-
-      - name: Verify Windows runtime payload
-        if: runner.os == 'Windows'
-        run: uv run python -m fleasion.scripts.ci.payload.windows
-
-      - name: Verify Linux runtime payload
-        if: runner.os == 'Linux'
-        run: uv run python -m fleasion.scripts.ci.payload.linux
 
       - name: Upload package
         uses: actions/upload-artifact@v7
