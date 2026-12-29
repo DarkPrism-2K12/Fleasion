@@ -91,7 +91,7 @@ from .conflicts import ConflictBadge
 from .file_drop import FileDropLineEdit, local_file_path_example
 from .proxy_gate import ProxyGate
 from .theme import ThemeManager
-lazy from . import delete_cache, prejsons_dialog
+lazy from . import prejsons_dialog
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -1125,8 +1125,6 @@ class ReplacerTab(QWidget):
 
         self.conflict_badge = ConflictBadge(self.app_config.profiles)
         footer_layout.addWidget(self.conflict_badge)
-
-        footer_layout.addWidget(delete_cache.ClearCacheButton())
 
         configs_btn = QPushButton(tr('ui.gui.replacer_config.open_configs'))
         configs_btn.clicked.connect(self.open_configs_folder)
