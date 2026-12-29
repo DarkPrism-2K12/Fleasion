@@ -67,7 +67,6 @@ from fleasion.widgets.preview.panel import PreviewPanel
 from fleasion.widgets.spacing import GAP, page_content_margins
 from fleasion.widgets.tab_footer import TabFooter
 from fleasion.widgets.type_filter_popup import CategoryFilterPopup
-lazy from fleasion.utils.roblox import web
 lazy from libfleasion import animation
 
 from .columns import (
@@ -77,7 +76,7 @@ from .columns import (
 )
 from .config import set_tray_cache_scraper_enabled
 from .context_menu import CreatorField, MenuHandlers, asset_menu
-from .dialogs import BlacklistDialog, LoadAssetsDialog
+from .dialogs import BlacklistDialog
 from .export_prompts import Exporter
 from .export_queue import export_queue
 from .popups import open_beside
@@ -227,8 +226,6 @@ class CacheViewerTab(QWidget):
 
         self.preview.shutdown()
         self._exporter.detach()
-        for dialog in self.findChildren(LoadAssetsDialog):
-            dialog.close()
         for jobs in (self._searches, self._deletions):
             jobs.wait()
         self._type_prober.reset()
@@ -479,10 +476,6 @@ class CacheViewerTab(QWidget):
         blacklist_btn = QPushButton(tr('ui.cache.cache_viewer.blacklist_ids'))
         blacklist_btn.clicked.connect(self._show_blacklist_dialog)
         actions_layout.addWidget(blacklist_btn)
-
-        load_asset_btn = QPushButton(tr('ui.cache.cache_viewer.load_asset'))
-        load_asset_btn.clicked.connect(self._show_load_asset_dialog)
-        actions_layout.addWidget(load_asset_btn)
 
         open_cache_btn = QPushButton(tr('ui.cache.cache_viewer.open_cache_folder'))
         open_cache_btn.clicked.connect(lambda: open_folder(self.cache_manager.cache_dir))
@@ -1061,18 +1054,6 @@ class CacheViewerTab(QWidget):
             self._settings.scraper_blacklist = ids
         self._refresh_assets()
 
-    def _show_load_asset_dialog(self) -> None:
-        """Download assets from Roblox by their IDs, without blocking the rest of the app."""
-
-        # One dialog at a time, so two loads never write the same assets at once
-        for dialog in self.findChildren(LoadAssetsDialog):
-            if dialog.isVisible():
-                dialog.raise_()
-                dialog.activateWindow()
-                return
-        dialog = LoadAssetsDialog(self.cache_manager, self.cache_scraper, self)
-        dialog.loaded.connect(self._on_assets_loaded)
-        dialog.show()
 
     def _on_assets_loaded(self, metadata: dict[str, web.AssetMetadata]) -> None:
         """List the loaded assets, with the names and creators Roblox gave for them."""
