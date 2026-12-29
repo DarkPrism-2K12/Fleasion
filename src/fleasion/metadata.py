@@ -34,7 +34,7 @@ class AppMetadata:
     """URL of the source repository, or empty if the package metadata is missing."""
 
     discord: str
-    """Discord invite, without a scheme."""
+    """Original upstream community link."""
 
     author: str
 
@@ -65,7 +65,7 @@ class AppMetadata:
 def _project_url(label: str) -> str:
     """Read a labeled project URL from bundled distribution metadata."""
     try:
-        values = distribution_metadata('fleasion').get_all('Project-URL') or []
+        values = distribution_metadata('darkprism').get_all('Project-URL') or []
     except PackageNotFoundError:
         return ''
 
@@ -78,13 +78,13 @@ def _project_url(label: str) -> str:
 
 
 APP_METADATA = AppMetadata(
-    name='Fleasion',
+    name='DarkPrism',
     version=__version__,
     dist_info=DistInfo.load(),
     from_source=not getattr(sys, 'frozen', False),
     repository=_project_url('Repository'),
     discord='discord.gg/hXyhKehEZF',
-    author='@8ar__, @dis_spencer, @1_v, @yeha.',
-    logic='@blockce, @0100152000022000, @emk530',
-    concept='@cro.p',
+    author='DarkLabs™',
+    logic='Original Fleasion contributors: @Blockce, @0100152000022000, @emk530',
+    concept='Based on Fleasion by @8ar__, @dis_spencer, @1_v and @yeha.',
 )
