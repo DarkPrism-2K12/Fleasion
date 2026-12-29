@@ -67,7 +67,6 @@ from fleasion.widgets.preview.panel import PreviewPanel
 from fleasion.widgets.spacing import GAP, page_content_margins
 from fleasion.widgets.tab_footer import TabFooter
 from fleasion.widgets.type_filter_popup import CategoryFilterPopup
-lazy from fleasion.gui.delete_cache import ClearCacheButton
 lazy from fleasion.utils.roblox import web
 lazy from libfleasion import animation
 
@@ -461,8 +460,6 @@ class CacheViewerTab(QWidget):
         self._delete_db_btn = QPushButton(tr('ui.cache.cache_viewer.delete_db'))
         self._delete_db_btn.clicked.connect(self._clear_cache)
         actions_layout.addWidget(self._delete_db_btn)
-
-        actions_layout.addWidget(ClearCacheButton())
 
         self.stop_preview_btn = QPushButton(tr('ui.cache.cache_viewer.stop_preview'))
         self.stop_preview_btn.clicked.connect(self._stop_preview)
