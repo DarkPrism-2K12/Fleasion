@@ -8,7 +8,9 @@ read browser credentials, or launch third-party clients.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
+import shutil
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -48,9 +50,12 @@ from fleasion.utils.paths import (
     CONFIG_DIR,
     CONFIGS_FOLDER,
     EXPORTS_DIR,
+    FASTFLAG_PROFILES_FOLDER,
+    LOCAL_APPDATA,
     LOGS_DIR,
     PREJSONS_DIR,
     SCRAPER_CACHE_DIR,
+    USER_HOME,
     get_icon_path,
 )
 from fleasion.utils.roblox.asset_types import AssetType
@@ -99,6 +104,105 @@ def _local_asset_id(path: Path, payload: bytes) -> str:
     stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", path.stem).strip("_")[:36] or "asset"
     digest = hashlib.sha256(payload).hexdigest()[:20]
     return f"local_{stem}_{digest}"
+
+
+def _legacy_config_directory() -> Path:
+    """Locate the previous Fleasion user-data directory without touching the game client."""
+    if sys.platform.startswith("linux"):
+        import os
+
+        config_home = Path(os.environ.get("XDG_CONFIG_HOME", USER_HOME / ".config")).expanduser()
+        return config_home / "Fleasion"
+    return LOCAL_APPDATA / "FleasionNT"
+
+
+def _copy_legacy_tree(source: Path, destination: Path, *, max_total_bytes: int = 1_073_741_824) -> int:
+    """Copy regular user files without following symlinks or overwriting DarkPrism data."""
+    if not source.is_dir() or destination.exists():
+        return 0
+
+    copied_bytes = 0
+    destination.mkdir(parents=True, exist_ok=True)
+    for item in sorted(source.rglob("*")):
+        if item.is_symlink():
+            continue
+        relative = item.relative_to(source)
+        if len(relative.parts) > 11:
+            continue
+        target = destination / relative
+        if item.is_dir():
+            target.mkdir(parents=True, exist_ok=True)
+            continue
+        if not item.is_file():
+            continue
+        size = item.stat().st_size
+        if size <= 0 or size > _MAX_IMPORT_BYTES or copied_bytes + size > max_total_bytes:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(item, target)
+        copied_bytes += size
+    return copied_bytes
+
+
+def _migrate_legacy_fleasion_data() -> dict[str, object]:
+    """Import local profiles/presets once; never copy secrets or client configuration."""
+    report_path = CONFIG_DIR / "migration_report.json"
+    if report_path.exists():
+        return {}
+
+    legacy_root = _legacy_config_directory()
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    copied: dict[str, int] = {}
+    for folder_name, destination in (
+        ("configs", CONFIGS_FOLDER),
+        ("PreJsons", PREJSONS_DIR),
+    ):
+        source = legacy_root / folder_name
+        if source.exists():
+            copied[folder_name] = _copy_legacy_tree(source, destination)
+
+    safe_settings: dict[str, object] = {}
+    legacy_settings = legacy_root / "settings.json"
+    if not (CONFIG_DIR / "settings.json").exists() and legacy_settings.is_file():
+        try:
+            stored = json.loads(legacy_settings.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            stored = {}
+        safe_keys = {
+            "appearance_style",
+            "color_mode",
+            "accent_color",
+            "custom_accent_color",
+            "audio_volume",
+            "obj_show_grid",
+            "obj_show_wireframe",
+            "open_dashboard_on_launch",
+            "close_to_tray",
+            "show_names",
+            "show_creator_id",
+            "export_naming",
+            "last_config",
+            "enabled_configs",
+        }
+        if isinstance(stored, dict):
+            safe_settings = {key: stored[key] for key in safe_keys if key in stored}
+
+    report = {
+        "migration_version": 1,
+        "source": str(legacy_root),
+        "completed_at": datetime.now(UTC).isoformat(),
+        "copied_folders": copied,
+        "not_migrated": [
+            "settings and credentials other than selected visual preferences",
+            "FastFlagProfiles",
+            "accounts and browser cookies",
+            "proxy certificates and traffic",
+            "third-party game-client caches and files",
+            "client modifications and file locks",
+        ],
+    }
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return safe_settings
 
 
 def _open_directory(path: Path) -> None:
@@ -287,6 +391,7 @@ class SettingsPage(QWidget):
             ("Application data", CONFIG_DIR),
             ("JSON configurations", CONFIGS_FOLDER),
             ("Community presets", PREJSONS_DIR),
+            ("FastFlag profiles (stored only)", FASTFLAG_PROFILES_FOLDER),
             ("Asset storage", SCRAPER_CACHE_DIR),
             ("Exports", EXPORTS_DIR),
             ("Logs", LOGS_DIR),
@@ -440,6 +545,18 @@ class DarkPrismWindow(QMainWindow):
         exports_action.triggered.connect(lambda: _open_directory(EXPORTS_DIR))
         menu.addAction(exports_action)
 
+        presets_action = QAction("Open PreJsons", self)
+        presets_action.triggered.connect(lambda: _open_directory(PREJSONS_DIR))
+        menu.addAction(presets_action)
+
+        health_action = QAction("Health Check", self)
+        health_action.triggered.connect(lambda: self.tabs.setCurrentWidget(self.health_page))
+        menu.addAction(health_action)
+
+        about_action = QAction("About DarkPrism", self)
+        about_action.triggered.connect(self.show_about)
+        menu.addAction(about_action)
+
         menu.addSeparator()
         exit_action = QAction("Exit", self)
         exit_action.triggered.connect(self.exit_application)
@@ -494,7 +611,21 @@ def run_darkprism_application() -> None:
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
 
+    migrated_preferences = _migrate_legacy_fleasion_data()
     app_config = AppConfig.load()
+    available_profiles = set(app_config.profiles.names())
+    for key, value in migrated_preferences.items():
+        if key == "last_config" and value not in available_profiles:
+            continue
+        if key == "enabled_configs" and isinstance(value, list):
+            value = [name for name in value if isinstance(name, str) and name in available_profiles]
+        try:
+            setattr(app_config.settings, key, value)
+        except (TypeError, ValueError):
+            continue
+    if migrated_preferences:
+        app_config.file.flush()
+    FASTFLAG_PROFILES_FOLDER.mkdir(parents=True, exist_ok=True)
     set_language(app_config.settings.language)
     apply_language_direction(app)
     ThemeManager.follow(app_config.settings)
