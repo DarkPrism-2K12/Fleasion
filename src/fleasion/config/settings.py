@@ -94,13 +94,13 @@ Widths = Annotated[Mapping[str, OnErrorOmit[Annotated[StrictInt, Field(gt=0)]]],
 
 
 def _gated_proxy(enabled: bool) -> bool:
-    """DarkPrism fork disables third-party client interception."""
-    return False
+    """Proxy features stay off on builds that can't run the proxy."""
+    return enabled and Settings.proxy_supported()
 
 
 def _gated_rosemary(enabled: bool) -> bool:
-    """Third-party client integration is not enabled in DarkPrism."""
-    return False
+    """Managed Rosemary stays off on builds that don't ship it."""
+    return enabled and macos_rosemary_gate.MACOS_ROSEMARY_AVAILABLE
 
 
 def _language(value: object) -> str:
@@ -221,7 +221,7 @@ class Settings(Section):
     auto_delete_cache_on_exit: bool = True
     clear_cache_on_launch: bool = True
     close_env_proxy_roblox_on_exit: bool = True
-    multi_instance_launching: Annotated[bool, AfterValidator(lambda enabled: False)] = False
+    multi_instance_launching: bool = False
 
     #
     # Proxy
@@ -277,7 +277,7 @@ class Settings(Section):
     # FastFlags
     #
 
-    custom_fflags_enabled: Annotated[bool, AfterValidator(lambda enabled: False)] = False
+    custom_fflags_enabled: bool = False
     custom_fflags: Annotated[Mapping[str, str], BeforeValidator(fflags.custom_fflags), AsDict] = {}
     custom_fflag_disabled: Annotated[Sequence[str], BeforeValidator(fflags.flag_names), AsList] = []
     custom_fflag_folders: Annotated[
@@ -322,8 +322,8 @@ class Settings(Section):
 
     @staticmethod
     def proxy_supported() -> bool:
-        """DarkPrism does not intercept or modify third-party game clients."""
-        return False
+        """Whether this build can run the proxy; macOS builds need Rosemary for it."""
+        return sys.platform != 'darwin' or macos_rosemary_gate.MACOS_ROSEMARY_AVAILABLE
 
 
 #
