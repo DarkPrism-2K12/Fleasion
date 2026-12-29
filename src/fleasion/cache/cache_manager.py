@@ -19,7 +19,6 @@ lazy from libfleasion.asset import AssetKind, classify
 from fleasion.utils import log_buffer
 from fleasion.utils.paths import EXPORTS_DIR, SCRAPER_CACHE_DIR
 from fleasion.utils.roblox.asset_types import AssetType
-from fleasion.utils.roblox.auth import get_roblosecurity
 lazy from libfleasion import animation, compression, csg, mesh, rbx, texture
 
 from .asset_content import AssetContent, content_of, document_kind, payload_override
@@ -906,38 +905,15 @@ class CacheManager:
         return document_kind(asset_type, kind).extension
 
     def _fetch_texture_for_export(self, map_name: str, map_id: str) -> bytes | None:
-        if self._cache_scraper is not None:
-            extra: dict[str, str] = {}
-            cookie = self._cache_scraper.get_roblosecurity()
-            if cookie:
-                extra['Cookie'] = f'.ROBLOSECURITY={cookie};'
-            texture_data, _status = self._cache_scraper.fetch_asset_with_place_id_retry(
-                map_id,
-                extra_headers=extra or None,
-            )
-            return texture_data
+        """Return no remote texture in DarkPrism's offline asset workspace.
 
-        api_url = f'https://assetdelivery.roblox.com/v1/asset/?id={map_id}'
-        headers = {'User-Agent': 'Roblox/WinInet'}
-        with suppress(Exception):
-            cookie = get_roblosecurity()
-            if cookie:
-                headers['Cookie'] = f'.ROBLOSECURITY={cookie};'
-        response = requests.get(
-            api_url,
-            headers=headers,
-            timeout=15,
-            allow_redirects=True,
-        )
-        if response.status_code == 200 and response.content:
-            log_buffer.log(
-                'Export',
-                f'Successfully fetched {map_name} texture {map_id}, size: {len(response.content)} bytes',
-            )
-            return response.content
+        TexturePack exports use assets already present in DarkPrism's local
+        library. This fork does not request game assets or read browser/client
+        authentication data to fill missing cache entries.
+        """
         log_buffer.log(
             'Export',
-            f'API returned status {response.status_code} for {map_name} texture {map_id}',
+            f'Skipped remote texture fetch for {map_name} ({map_id}); import the file locally first',
         )
         return None
 
