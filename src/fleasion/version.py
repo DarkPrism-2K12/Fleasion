@@ -16,7 +16,7 @@ from packaging.version import InvalidVersion, Version
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-_DISTRIBUTION_NAME = 'fleasion'
+_DISTRIBUTION_NAME = 'darkprism'
 _UNKNOWN_VERSION = '0.0.0'
 _GITHUB_SHA_PATTERN = re.compile(r'[0-9a-fA-F]{7,64}')
 
@@ -39,10 +39,7 @@ def read_project_version(pyproject_path: Path = Path('pyproject.toml')) -> str:
     return project_version
 
 
-def build_artifact_version(
-    app_version: str,
-    environment: Mapping[str, str] | None = None,
-) -> str:
+def build_artifact_version(app_version: str, environment: Mapping[str, str] | None = None) -> str:
     """Return the filename version for a packaged application build."""
     parsed = Version(app_version)
     if parsed.local is not None:
@@ -57,10 +54,7 @@ def build_artifact_version(
 
     github_sha = build_environment.get('GITHUB_SHA', '')
     if _GITHUB_SHA_PATTERN.fullmatch(github_sha) is None:
-        msg = (
-            'GITHUB_SHA must contain between 7 and 64 hexadecimal characters '
-            'when GITHUB_ACTIONS=true.'
-        )
+        msg = 'GITHUB_SHA must contain between 7 and 64 hexadecimal characters when GITHUB_ACTIONS=true.'
         raise ValueError(msg)
     return f'{app_version}+g{github_sha[:7].lower()}'
 
@@ -92,7 +86,7 @@ def _read_pyproject_version() -> str | None:
 
     try:
         return read_project_version(pyproject_path)
-    except InvalidVersion, ValueError:
+    except (InvalidVersion, ValueError):
         return None
 
 
@@ -106,12 +100,11 @@ def _read_installed_version() -> str | None:
 def read_version() -> str:
     if getattr(sys, 'frozen', False):
         return _read_installed_version() or _UNKNOWN_VERSION
-
     return _read_pyproject_version() or _read_installed_version() or _UNKNOWN_VERSION
 
 
 def _cli(arguments: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description='Resolve Fleasion build versions.')
+    parser = argparse.ArgumentParser(description='Resolve DarkPrism build versions.')
     parser.add_argument('--artifact-version', metavar='VERSION', required=True)
     options = parser.parse_args(arguments)
     try:
