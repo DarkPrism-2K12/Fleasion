@@ -219,6 +219,7 @@ def _runtime_fleasion_modules() -> list[str]:
         source_root / 'app' / 'tray.py',
         source_root / 'app' / 'dialogs' / 'auth.py',
         source_root / 'utils' / 'roblox' / 'auth.py',
+        source_root / 'utils' / 'roblox' / 'accounts.py',
         source_root / 'utils' / 'roblox' / 'web.py',
         source_root / 'gui' / 'modifications_tab.py',
         source_root / 'gui' / 'proxy_tab.py',
@@ -226,6 +227,7 @@ def _runtime_fleasion_modules() -> list[str]:
         source_root / 'gui' / 'rando_stuff_tab.py',
         source_root / 'gui' / 'subplace_joiner_tab.py',
         source_root / 'gui' / 'settings_tab.py',
+        source_root / 'gui' / 'dashboard.py',
     }
     excluded_directories = (
         source_root / 'scripts',
