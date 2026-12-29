@@ -3,7 +3,7 @@ requires = ['uv_build>=0.14.0,<0.15.0']
 build-backend = 'uv_build'
 
 [project]
-name = 'darkprism'
+name = 'fleasion'
 version = "2.5.2.dev1"
 description = 'DarkPrism by DarkLabs - GPL-3.0 Fleasion-derived desktop asset workspace'
 readme = 'README.md'
@@ -43,6 +43,7 @@ Releases = 'https://github.com/DarkPrism-2K12/Fleasion/releases'
 
 [project.scripts]
 darkprism = 'fleasion.__main__:main'
+fleasion = 'fleasion.__main__:main'
 app = 'fleasion.__main__:main'
 build = 'fleasion.scripts.build:main'
 rust = 'fleasion.scripts.rust:main'
@@ -54,6 +55,9 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+
+[tool.uv.build-backend]
+module-name = 'fleasion'
 
 [tool.uv.workspace]
 members = ['libfleasion']
